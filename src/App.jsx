@@ -21,15 +21,31 @@ function ScrollHashManager() {
   const { pathname, hash } = useLocation();
 
   useEffect(() => {
-    if (hash) {
-      const targetId = hash.replace('#', '');
-      const timer = window.setTimeout(() => {
-        const el = document.getElementById(targetId);
-        if (el) el.scrollIntoView({ behavior: 'smooth' });
-      }, 120);
-      return () => window.clearTimeout(timer);
-    }
-    return undefined;
+    if (!hash) return undefined;
+    const targetId = hash.replace('#', '');
+    const prefersReduced =
+      window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    let attempts = 0;
+    let timer;
+
+    const tryScroll = () => {
+      const el = document.getElementById(targetId);
+      if (el) {
+        el.scrollIntoView({
+          behavior: prefersReduced ? 'auto' : 'smooth',
+          block: 'start',
+        });
+        return;
+      }
+      if (attempts < 10) {
+        attempts += 1;
+        timer = window.setTimeout(tryScroll, 80);
+      }
+    };
+
+    timer = window.setTimeout(tryScroll, 60);
+    return () => window.clearTimeout(timer);
   }, [hash, pathname]);
 
   return null;

@@ -32,11 +32,39 @@ export function useStats() {
           .eq('status', 'darurat'),
       ]);
 
-      setStats({
-        waiting: waitingRes.count ?? 0,
-        adopted: adoptedRes.count ?? 0,
-        urgent: urgentRes.count ?? 0,
-      });
+      const headCountsValid =
+        !waitingRes.error &&
+        !adoptedRes.error &&
+        !urgentRes.error &&
+        typeof waitingRes.count === 'number' &&
+        typeof adoptedRes.count === 'number' &&
+        typeof urgentRes.count === 'number';
+
+      if (headCountsValid) {
+        setStats({
+          waiting: waitingRes.count,
+          adopted: adoptedRes.count,
+          urgent: urgentRes.count,
+        });
+        return;
+      }
+
+      // Fallback: count from the public status column (safe under column-level GRANT)
+      const { data: rows, error: rowsError } = await supabase
+        .from('posts')
+        .select('status');
+
+      if (!rowsError && Array.isArray(rows)) {
+        let waiting = 0;
+        let adopted = 0;
+        let urgent = 0;
+        for (const row of rows) {
+          if (row.status === 'adopt' || row.status === 'foster') waiting += 1;
+          else if (row.status === 'adopted') adopted += 1;
+          else if (row.status === 'darurat') urgent += 1;
+        }
+        setStats({ waiting, adopted, urgent });
+      }
     } catch {
       // Keep last known counts silently
     } finally {
@@ -46,6 +74,13 @@ export function useStats() {
 
   useEffect(() => {
     fetchStats();
+  }, [fetchStats]);
+
+  useEffect(() => {
+    if (!isSupabaseConfigured) return undefined;
+    const handleFocus = () => fetchStats();
+    window.addEventListener('focus', handleFocus);
+    return () => window.removeEventListener('focus', handleFocus);
   }, [fetchStats]);
 
   return { stats, loading, refetch: fetchStats };

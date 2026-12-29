@@ -10,8 +10,8 @@ import { triggerPawRain } from '../ui/PawConfetti.jsx';
 import { ScrambleLink } from '../ui/ScrambleLink.jsx';
 
 const NAV_ITEMS = [
-  { to: '/', label: 'Papan' },
-  { to: '/#playground', label: 'Playground', isHash: true },
+  { to: '/#papan', label: 'Papan', hash: 'papan' },
+  { to: '/#playground', label: 'Playground', hash: 'playground' },
   { to: '/tentang', label: 'Tentang' },
 ];
 
@@ -64,9 +64,34 @@ export function Header({ theme, onToggleTheme }) {
     }
   };
 
+  const handleNavClick = (item) => {
+    const wasMenuOpen = menuOpen;
+    setMenuOpen(false);
+    if (item.hash && location.pathname === '/') {
+      const scrollNow = () => {
+        const target = document.getElementById(item.hash);
+        if (target) {
+          target.scrollIntoView({
+            behavior: prefersReduced ? 'auto' : 'smooth',
+            block: 'start',
+          });
+        }
+      };
+      if (wasMenuOpen) {
+        window.setTimeout(scrollNow, 80);
+      } else {
+        scrollNow();
+      }
+    }
+  };
+
   const isNavActive = (item) => {
-    if (item.isHash) return location.pathname === '/' && location.hash === '#playground';
-    if (item.to === '/') return location.pathname === '/' && location.hash !== '#playground';
+    if (item.hash === 'playground') {
+      return location.pathname === '/' && location.hash === '#playground';
+    }
+    if (item.hash === 'papan') {
+      return location.pathname === '/' && location.hash !== '#playground';
+    }
     return location.pathname === item.to;
   };
 
@@ -104,6 +129,7 @@ export function Header({ theme, onToggleTheme }) {
                 to={item.to}
                 label={item.label}
                 active={isNavActive(item)}
+                onClick={() => handleNavClick(item)}
                 className="text-sm font-medium tracking-[-0.01em] hover:opacity-100"
               />
             ))}
@@ -207,7 +233,7 @@ export function Header({ theme, onToggleTheme }) {
                 >
                   <Link
                     to={item.to}
-                    onClick={() => setMenuOpen(false)}
+                    onClick={() => handleNavClick(item)}
                     className="block py-2 font-display text-5xl font-semibold tracking-[-0.04em] transition-colors"
                     style={{
                       color: item.to === '/posting' ? 'var(--signal)' : 'var(--ink)',

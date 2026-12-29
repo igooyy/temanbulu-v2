@@ -61,7 +61,7 @@ export function Footer({ theme, onToggleTheme }) {
 
           <div className="flex flex-wrap items-start gap-x-10 gap-y-4 md:col-span-3">
             <div className="flex flex-col gap-2 text-sm">
-              <Link to="/" className="hover:underline underline-offset-4">Papan</Link>
+              <Link to="/#papan" className="hover:underline underline-offset-4">Papan</Link>
               <Link to="/#playground" className="hover:underline underline-offset-4">Playground</Link>
               <Link to="/posting" className="hover:underline underline-offset-4">Posting</Link>
               <Link to="/tentang" className="hover:underline underline-offset-4">Tentang</Link>

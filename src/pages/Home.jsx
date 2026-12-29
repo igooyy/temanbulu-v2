@@ -239,7 +239,7 @@ export default function Home({ accent, palettes, onSelectAccent }) {
       </section>
 
       {/* Papan Adopsi Section */}
-      <section id="papan" aria-labelledby="board-heading">
+      <section id="papan" aria-labelledby="board-heading" className="scroll-mt-24">
         <div className="mx-auto max-w-[1440px] px-4 py-12 md:px-8 md:py-16">
           <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
             <div>

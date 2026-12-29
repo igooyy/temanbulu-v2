@@ -7,7 +7,7 @@ export default function PlaygroundSection({ posts = [], accent, palettes = [], o
     <section
       id="playground"
       aria-labelledby="playground-heading"
-      className="border-t"
+      className="scroll-mt-20 border-t"
       style={{
         borderColor: 'var(--line)',
         backgroundColor: 'var(--surface)',
