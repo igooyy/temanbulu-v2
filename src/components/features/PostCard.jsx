@@ -15,7 +15,7 @@ export function PostCard({ post, onOpen }) {
       initial={prefersReduced ? false : { opacity: 0, y: 14 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
-      className="group flex flex-col border transition-colors"
+      className="group flex min-w-0 flex-col overflow-hidden border transition-colors"
       style={{
         borderColor: 'var(--line)',
         backgroundColor: 'var(--surface-elevated)',
@@ -25,7 +25,7 @@ export function PostCard({ post, onOpen }) {
         type="button"
         data-cursor="lihat"
         onClick={() => onOpen(post)}
-        className="flex h-full flex-col text-left focus-visible:outline-2"
+        className="flex h-full w-full min-w-0 flex-col text-left focus-visible:outline-2"
         aria-label={`Lihat detail ${animalLabel} di ${post.city}`}
       >
         <div
@@ -54,9 +54,9 @@ export function PostCard({ post, onOpen }) {
           )}
 
           {isAdopted && (
-            <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+            <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-2">
               <span
-                className="-rotate-12 border-2 px-3 py-1 font-mono-meta text-xs font-medium uppercase tracking-[0.16em]"
+                className="-rotate-12 border-2 px-2.5 py-1 text-center font-mono-meta text-[10px] font-medium uppercase tracking-[0.14em] sm:px-3 sm:text-xs sm:tracking-[0.16em]"
                 style={{
                   borderColor: 'var(--signal)',
                   color: 'var(--signal)',
@@ -69,16 +69,19 @@ export function PostCard({ post, onOpen }) {
           )}
         </div>
 
-        <div className="flex flex-1 flex-col justify-between gap-3 p-3.5 md:p-4">
-          <div className="flex items-start justify-between gap-2">
-            <StatusBadge status={post.status} compact />
-            <span className="font-mono-meta text-[11px] whitespace-nowrap" style={{ color: 'var(--ink-subtle)' }}>
+        <div className="flex w-full min-w-0 flex-1 flex-col justify-between gap-2.5 p-3 sm:gap-3 sm:p-3.5 md:p-4">
+          <div className="flex w-full min-w-0 flex-col items-start gap-1.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+            <StatusBadge status={post.status} compact className="max-w-full" />
+            <span
+              className="max-w-full min-w-0 truncate font-mono-meta text-[10px] sm:text-[11px]"
+              style={{ color: 'var(--ink-subtle)' }}
+            >
               {formatRelativeTime(post.created_at)}
             </span>
           </div>
 
-          <div>
-            <p className="font-display text-base font-semibold leading-snug tracking-[-0.02em] md:text-lg">
+          <div className="w-full min-w-0">
+            <p className="truncate font-display text-base font-semibold leading-snug tracking-[-0.02em] md:text-lg">
               {post.city}
             </p>
             <p className="mt-0.5 line-clamp-1 font-mono-meta text-[11px]" style={{ color: 'var(--ink-muted)' }}>

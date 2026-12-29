@@ -1,5 +1,5 @@
 import { Download } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { APP_CONFIG, STATUS_META } from '../../config.js';
 import { triggerHaptic } from '../../lib/clientState.js';
@@ -52,8 +52,50 @@ function drawPawCanvas(ctx, x, y, size, color) {
   ctx.restore();
 }
 
+function loadCorsImage(url) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.referrerPolicy = 'no-referrer';
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error('Gagal memuat foto untuk ekspor PNG.'));
+    img.src = url;
+  });
+}
+
+function drawImageCover(ctx, img, x, y, width, height) {
+  const imgW = img.naturalWidth || img.width;
+  const imgH = img.naturalHeight || img.height;
+  if (!imgW || !imgH) return;
+
+  const boxRatio = width / height;
+  const imgRatio = imgW / imgH;
+
+  let drawW = width;
+  let drawH = height;
+  let offsetX = x;
+  let offsetY = y;
+
+  if (imgRatio > boxRatio) {
+    drawW = height * imgRatio;
+    offsetX = x - (drawW - width) / 2;
+  } else {
+    drawH = width / imgRatio;
+    offsetY = y - (drawH - height) / 2;
+  }
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(x, y, width, height);
+  ctx.clip();
+  ctx.drawImage(img, offsetX, offsetY, drawW, drawH);
+  ctx.restore();
+}
+
 export function AdoptionPosterGenerator({ posts = [], accent, palettes = [] }) {
   const [selectedPostId, setSelectedPostId] = useState('manual');
+  const [selectedPhotoIndex, setSelectedPhotoIndex] = useState(0);
+  const [previewImgError, setPreviewImgError] = useState(false);
   const [layout, setLayout] = useState('editorial');
   const [posterColor, setPosterColor] = useState(accent?.hex || '#F97316');
   const [posterInk, setPosterInk] = useState(accent?.ink || '#0E1013');
@@ -71,6 +113,25 @@ export function AdoptionPosterGenerator({ posts = [], accent, palettes = [] }) {
     () => posts.find((p) => p.id === selectedPostId) || null,
     [posts, selectedPostId]
   );
+
+  const availablePhotos = useMemo(() => {
+    if (!selectedPost || !Array.isArray(selectedPost.image_urls)) return [];
+    return selectedPost.image_urls.filter((url) => typeof url === 'string' && url.trim());
+  }, [selectedPost]);
+
+  const activePhotoUrl = useMemo(() => {
+    if (!availablePhotos.length) return '';
+    return availablePhotos[selectedPhotoIndex] || availablePhotos[0] || '';
+  }, [availablePhotos, selectedPhotoIndex]);
+
+  useEffect(() => {
+    setSelectedPhotoIndex(0);
+    setPreviewImgError(false);
+  }, [selectedPostId]);
+
+  useEffect(() => {
+    setPreviewImgError(false);
+  }, [activePhotoUrl]);
 
   const posterData = useMemo(() => {
     if (selectedPost) {
@@ -146,20 +207,48 @@ export function AdoptionPosterGenerator({ posts = [], accent, palettes = [] }) {
       ctx.lineTo(972, 196);
       ctx.stroke();
 
-      // Status block
-      ctx.fillStyle = layout === 'bold' ? '#0E1013' : themeAccent;
-      ctx.fillRect(108, 256, 360, 74);
-      ctx.fillStyle = layout === 'bold' ? '#F4F1EA' : posterInk;
+      // Status block (auto-sized to text width)
       ctx.font = '700 28px "JetBrains Mono", monospace';
-      ctx.fillText(statusLabel.toUpperCase(), 140, 303);
+      const statusText = statusLabel.toUpperCase();
+      const statusWidth = Math.min(864, Math.max(260, ctx.measureText(statusText).width + 64));
+      ctx.fillStyle = layout === 'bold' ? '#0E1013' : themeAccent;
+      ctx.fillRect(108, 256, statusWidth, 74);
+      ctx.fillStyle = layout === 'bold' ? '#F4F1EA' : posterInk;
+      ctx.fillText(statusText, 140, 303);
 
-      // Giant geometric paw graphic centerpiece
+      // Artwork / real photo box
+      const boxX = 108;
+      const boxY = 386;
+      const boxW = 864;
+      const boxH = 540;
+      let drewPhoto = false;
+
+      if (activePhotoUrl) {
+        try {
+          const loadedImg = await loadCorsImage(activePhotoUrl);
+          drawImageCover(ctx, loadedImg, boxX, boxY, boxW, boxH);
+          // Subtle bottom gradient scrim so metadata stays legible
+          const scrim = ctx.createLinearGradient(0, boxY + boxH - 130, 0, boxY + boxH);
+          scrim.addColorStop(0, 'rgba(0, 0, 0, 0)');
+          scrim.addColorStop(1, 'rgba(0, 0, 0, 0.72)');
+          ctx.fillStyle = scrim;
+          ctx.fillRect(boxX, boxY + boxH - 130, boxW, 130);
+          drewPhoto = true;
+        } catch {
+          toast('Foto gagal dimuat untuk ekspor PNG, menggunakan ikon default.');
+        }
+      }
+
+      if (!drewPhoto) {
+        drawPawCanvas(ctx, 540, 656, 210, themeAccent);
+      }
+
       ctx.strokeStyle = lineColor;
-      ctx.strokeRect(108, 386, 864, 540);
-      drawPawCanvas(ctx, 540, 656, 210, themeAccent);
+      ctx.lineWidth = 3;
+      ctx.strokeRect(boxX, boxY, boxW, boxH);
 
       // Corner metadata inside artwork box
-      ctx.fillStyle = themeMuted;
+      ctx.fillStyle = drewPhoto ? 'rgba(244, 241, 234, 0.92)' : themeMuted;
       ctx.font = '500 24px "JetBrains Mono", monospace';
       ctx.fillText(`JENIS: ${posterData.animalType.toUpperCase()}`, 144, 886);
       ctx.textAlign = 'right';
@@ -275,6 +364,58 @@ export function AdoptionPosterGenerator({ posts = [], accent, palettes = [] }) {
             ))}
           </select>
         </div>
+
+        {/* Multi-photo picker when post has more than 1 image */}
+        {availablePhotos.length > 1 && (
+          <div>
+            <span
+              className="mb-2 block font-mono-meta text-[11px] uppercase tracking-[0.1em]"
+              style={{ color: 'var(--ink-muted)' }}
+            >
+              Pilih foto untuk poster
+            </span>
+            <div className="flex flex-wrap items-center gap-2.5">
+              {availablePhotos.map((photoUrl, idx) => {
+                const isSelected = idx === selectedPhotoIndex;
+                return (
+                  <button
+                    key={`${photoUrl}-${idx}`}
+                    type="button"
+                    aria-label={`Gunakan foto ${idx + 1} untuk poster`}
+                    aria-pressed={isSelected}
+                    onClick={() => {
+                      triggerHaptic(8);
+                      setSelectedPhotoIndex(idx);
+                    }}
+                    className="group relative h-16 w-16 overflow-hidden border-2 transition-transform active:scale-95"
+                    style={{
+                      borderColor: isSelected ? 'var(--signal)' : 'var(--line)',
+                      backgroundColor: 'var(--surface)',
+                    }}
+                  >
+                    <img
+                      src={photoUrl}
+                      alt={`Pilihan foto ${idx + 1}`}
+                      loading="lazy"
+                      referrerPolicy="no-referrer"
+                      crossOrigin="anonymous"
+                      className="h-full w-full object-cover"
+                    />
+                    <span
+                      className="absolute bottom-0 right-0 px-1.5 py-0.5 font-mono-meta text-[9px] font-medium"
+                      style={{
+                        backgroundColor: isSelected ? 'var(--signal)' : 'rgba(14,16,19,0.78)',
+                        color: isSelected ? 'var(--signal-ink)' : '#f4f1ea',
+                      }}
+                    >
+                      {idx + 1}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
 
         {selectedPostId === 'manual' && (
           <div className="grid gap-4 sm:grid-cols-2">
@@ -464,7 +605,7 @@ export function AdoptionPosterGenerator({ posts = [], accent, palettes = [] }) {
 
             <line x1="36" y1="64" x2="324" y2="64" stroke={lineColor} strokeWidth="1" />
 
-            <rect x="36" y="84" width="128" height="26" fill={layout === 'bold' ? '#0E1013' : themeAccent} />
+            <rect x="36" y="84" width={Math.min(288, Math.max(112, statusLabel.length * 7.2 + 24))} height="26" fill={layout === 'bold' ? '#0E1013' : themeAccent} />
             <text
               x="46"
               y="101"
@@ -476,18 +617,63 @@ export function AdoptionPosterGenerator({ posts = [], accent, palettes = [] }) {
               {statusLabel.toUpperCase()}
             </text>
 
+            {activePhotoUrl && !previewImgError ? (
+              <foreignObject x="36" y="128" width="288" height="184">
+                <div
+                  xmlns="http://www.w3.org/1999/xhtml"
+                  style={{ position: 'relative', width: '100%', height: '100%', overflow: 'hidden' }}
+                >
+                  <img
+                    src={activePhotoUrl}
+                    alt={`Foto ${posterData.title}`}
+                    referrerPolicy="no-referrer"
+                    crossOrigin="anonymous"
+                    onError={() => setPreviewImgError(true)}
+                    style={{
+                      width: '100%',
+                      height: '100%',
+                      objectFit: 'cover',
+                      display: 'block',
+                    }}
+                  />
+                  <div
+                    style={{
+                      position: 'absolute',
+                      inset: 'auto 0 0 0',
+                      height: '46px',
+                      background: 'linear-gradient(to top, rgba(0,0,0,0.72), transparent)',
+                      pointerEvents: 'none',
+                    }}
+                  />
+                </div>
+              </foreignObject>
+            ) : (
+              <g transform="translate(180, 220) scale(1.65)" fill={themeAccent}>
+                <circle cx="-17" cy="-10" r="8" />
+                <circle cx="-5.5" cy="-19" r="8" />
+                <circle cx="7" cy="-18" r="7.5" />
+                <circle cx="18" cy="-8" r="7" />
+                <ellipse cx="0" cy="6" rx="19" ry="14" />
+              </g>
+            )}
             <rect x="36" y="128" width="288" height="184" fill="none" stroke={lineColor} strokeWidth="1" />
-            <g transform="translate(180, 220) scale(1.65)" fill={themeAccent}>
-              <circle cx="-17" cy="-10" r="8" />
-              <circle cx="-5.5" cy="-19" r="8" />
-              <circle cx="7" cy="-18" r="7.5" />
-              <circle cx="18" cy="-8" r="7" />
-              <ellipse cx="0" cy="6" rx="19" ry="14" />
-            </g>
-            <text x="46" y="300" fill={themeMuted} fontFamily="JetBrains Mono, monospace" fontSize="8">
+            <text
+              x="46"
+              y="300"
+              fill={activePhotoUrl && !previewImgError ? 'rgba(244,241,234,0.92)' : themeMuted}
+              fontFamily="JetBrains Mono, monospace"
+              fontSize="8"
+            >
               JENIS: {posterData.animalType.toUpperCase()}
             </text>
-            <text x="314" y="300" fill={themeMuted} fontFamily="JetBrains Mono, monospace" fontSize="8" textAnchor="end">
+            <text
+              x="314"
+              y="300"
+              fill={activePhotoUrl && !previewImgError ? 'rgba(244,241,234,0.92)' : themeMuted}
+              fontFamily="JetBrains Mono, monospace"
+              fontSize="8"
+              textAnchor="end"
+            >
               NO. 01
             </text>
 
