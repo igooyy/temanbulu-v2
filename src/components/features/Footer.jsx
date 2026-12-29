@@ -1,9 +1,10 @@
-import { ArrowUp, Moon, Sun } from 'lucide-react';
+import { ArrowUp } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { APP_CONFIG } from '../../config.js';
 import { PawLogo } from '../ui/PawLogo.jsx';
+import { ThemeIcon } from '../ui/ThemeIcon.jsx';
 
 export function Footer({ theme, onToggleTheme }) {
   const prefersReduced = useReducedMotion();
@@ -75,11 +76,11 @@ export function Footer({ theme, onToggleTheme }) {
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={onToggleTheme}
+                onClick={(event) => onToggleTheme(event)}
                 className="inline-flex min-h-[44px] items-center gap-2 border px-3 text-xs font-mono-meta transition-colors hover:opacity-80"
                 style={{ borderColor: 'var(--line-strong)' }}
               >
-                {theme === 'dark' ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
+                <ThemeIcon theme={theme} className="h-3.5 w-3.5" />
                 {theme === 'dark' ? 'Kertas Hangat' : 'Tinta Malam'}
               </button>
               <button

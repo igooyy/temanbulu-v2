@@ -1,5 +1,5 @@
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { Menu, Moon, Plus, Sun, X } from 'lucide-react';
+import { Menu, Plus, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -8,6 +8,7 @@ import { triggerHaptic } from '../../lib/clientState.js';
 import { PawLogo } from '../ui/PawLogo.jsx';
 import { triggerPawRain } from '../ui/PawConfetti.jsx';
 import { ScrambleLink } from '../ui/ScrambleLink.jsx';
+import { ThemeIcon } from '../ui/ThemeIcon.jsx';
 
 const NAV_ITEMS = [
   { to: '/#papan', label: 'Papan', hash: 'papan' },
@@ -139,9 +140,9 @@ export function Header({ theme, onToggleTheme }) {
           <div className="flex items-center gap-2 md:gap-3 shrink-0">
             <button
               type="button"
-              onClick={() => {
+              onClick={(event) => {
                 triggerHaptic(8);
-                onToggleTheme();
+                onToggleTheme(event);
               }}
               aria-label={theme === 'dark' ? 'Ganti ke tema terang Kertas Hangat' : 'Ganti ke tema gelap Tinta Malam'}
               className="inline-flex h-10 w-10 min-w-[40px] items-center justify-center border transition-colors duration-200 hover:opacity-80"
@@ -150,7 +151,7 @@ export function Header({ theme, onToggleTheme }) {
                 color: 'var(--ink)',
               }}
             >
-              {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+              <ThemeIcon theme={theme} className="h-4 w-4" />
             </button>
 
             <Link
@@ -251,11 +252,14 @@ export function Header({ theme, onToggleTheme }) {
               </span>
               <button
                 type="button"
-                onClick={onToggleTheme}
+                onClick={(event) => {
+                  triggerHaptic(8);
+                  onToggleTheme(event);
+                }}
                 className="inline-flex min-h-[44px] items-center gap-2 border px-3 font-mono-meta text-xs"
                 style={{ borderColor: 'var(--line-strong)' }}
               >
-                {theme === 'dark' ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
+                <ThemeIcon theme={theme} className="h-3.5 w-3.5" />
                 {theme === 'dark' ? 'Terang' : 'Gelap'}
               </button>
             </div>
