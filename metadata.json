@@ -1,0 +1,6 @@
+{
+  "name": "Temanbulu",
+  "description": "Papan informasi publik untuk adopsi, foster, dan laporan darurat kucing serta anjing tanpa login.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

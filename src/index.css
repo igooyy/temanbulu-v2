@@ -1,0 +1,202 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --bg: #f7f4ee;
+  --surface: #efeae1;
+  --surface-elevated: #fcfaf6;
+  --ink: #161412;
+  --ink-muted: #5c564f;
+  --ink-subtle: #787169;
+  --line: rgba(22, 20, 18, 0.12);
+  --line-strong: rgba(22, 20, 18, 0.24);
+  --header-bg: rgba(247, 244, 238, 0.86);
+  --overlay-bg: rgba(247, 244, 238, 0.96);
+  --signal: #f97316;
+  --signal-rgb: 249, 115, 22;
+  --signal-ink: #0e1013;
+  --foster: #1f6f5b;
+  --urgent: #c83226;
+  --adopted: #625c55;
+  --font-display: 'Bricolage Grotesque', system-ui, sans-serif;
+  --font-serif: 'Instrument Serif', Georgia, serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+}
+
+html.dark {
+  --bg: #0e1013;
+  --surface: #15181d;
+  --surface-elevated: #1b1f26;
+  --ink: #f4f1ea;
+  --ink-muted: #b1aba0;
+  --ink-subtle: #888278;
+  --line: rgba(244, 241, 234, 0.11);
+  --line-strong: rgba(244, 241, 234, 0.24);
+  --header-bg: rgba(14, 16, 19, 0.84);
+  --overlay-bg: rgba(14, 16, 19, 0.96);
+  --foster: #43b092;
+  --urgent: #f16357;
+  --adopted: #9e978d;
+}
+
+@layer base {
+  html {
+    background-color: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-display);
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+    overflow-x: clip;
+  }
+
+  ::selection {
+    background-color: var(--signal);
+    color: var(--signal-ink);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--signal);
+    outline-offset: 2px;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-serif-editorial {
+  font-family: var(--font-serif);
+}
+
+.font-mono-meta {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Static subtle film grain overlay (non-animated for 0 perf hit) */
+.editorial-grain {
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  opacity: 0.032;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+  background-size: 180px 180px;
+}
+
+html.light .editorial-grain {
+  opacity: 0.04;
+}
+
+/* Registration / Crop marks */
+.crop-frame {
+  position: relative;
+}
+
+.crop-mark {
+  pointer-events: none;
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  border-color: var(--line-strong);
+}
+
+.crop-mark-tl {
+  top: -1px;
+  left: -1px;
+  border-top: 1px solid var(--line-strong);
+  border-left: 1px solid var(--line-strong);
+}
+
+.crop-mark-tr {
+  top: -1px;
+  right: -1px;
+  border-top: 1px solid var(--line-strong);
+  border-right: 1px solid var(--line-strong);
+}
+
+.crop-mark-bl {
+  bottom: -1px;
+  left: -1px;
+  border-bottom: 1px solid var(--line-strong);
+  border-left: 1px solid var(--line-strong);
+}
+
+.crop-mark-br {
+  bottom: -1px;
+  right: -1px;
+  border-bottom: 1px solid var(--line-strong);
+  border-right: 1px solid var(--line-strong);
+}
+
+/* Subtle shimmer skeleton using transform only */
+.skeleton-surface {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--surface);
+}
+
+.skeleton-surface::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(244, 241, 234, 0.06),
+    transparent
+  );
+  animation: skeleton-slide 1.5s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+html.light .skeleton-surface::after {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(22, 20, 18, 0.06),
+    transparent
+  );
+}
+
+@keyframes skeleton-slide {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+/* Hide scrollbars cleanly where horizontal snap strips are used */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@media (pointer: fine) and (min-width: 768px) {
+  body.has-custom-cursor,
+  body.has-custom-cursor a,
+  body.has-custom-cursor button,
+  body.has-custom-cursor [role='button'] {
+    cursor: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .skeleton-surface::after {
+    animation: none;
+  }
+}
